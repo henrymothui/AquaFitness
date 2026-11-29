@@ -50,7 +50,8 @@ export function StudioCustomerDirectory({
 }) {
   const [editing, setEditing] = useState<DirectoryCustomer | null>(null);
   const [creating, setCreating] = useState(false);
-  const [activity, setActivity] = useState<CustomerAdminEvent[] | null>(null);
+  const [loadedActivity, setActivity] = useState<{ customerId: string; events: CustomerAdminEvent[] } | null>(null);
+  const activity = editing && loadedActivity?.customerId === editing.id ? loadedActivity.events : null;
 
   function close() {
     setEditing(null);
@@ -69,11 +70,11 @@ export function StudioCustomerDirectory({
   useEffect(() => {
     if (!editing) return;
     let ignore = false;
-    setActivity(null);
-    loadCustomerAdminEvents(editing.id).then((events) => {
-      if (!ignore) setActivity(events);
+    const customerId = editing.id;
+    loadCustomerAdminEvents(customerId).then((events) => {
+      if (!ignore) setActivity({ customerId, events });
     }).catch(() => {
-      if (!ignore) setActivity([]);
+      if (!ignore) setActivity({ customerId, events: [] });
     });
     return () => {
       ignore = true;

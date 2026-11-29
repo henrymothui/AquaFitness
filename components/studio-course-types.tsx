@@ -131,12 +131,12 @@ export function StudioCourseTypes({ courses, returnTo, embedded = false }: { cou
         <div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/50 p-4" onClick={(event) => { if (event.target === event.currentTarget) setDeleting(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="delete-course-type-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
             <h2 id="delete-course-type-title">Delete {deleting.name}?</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">This permanently removes the course type. Enter the admin code to confirm. Course types used by classes or packages must be unlinked first.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">This permanently removes the course type. Enter your admin password to confirm. Course types used by classes or packages must be unlinked first.</p>
             <form action={deleteClassType} className="mt-5 grid gap-4">
               {returnTo ? <input type="hidden" name="return_to" value={returnTo} /> : null}
               <input type="hidden" name="id" value={deleting.id} />
-              <Field label="Admin code">
-                <input name="admin_code" type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]{4}" maxLength={4} required className={inputClass} />
+              <Field label="Admin password">
+                <input name="admin_password" type="password" autoComplete="current-password" required className={inputClass} />
               </Field>
               <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
                 <button type="button" onClick={() => setDeleting(null)} className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>

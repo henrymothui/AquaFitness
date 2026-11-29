@@ -348,6 +348,20 @@ export async function listUpcoming(limit: number) {
   );
 }
 
+/** Scheduled courses that have not ended yet, soonest first. */
+export async function listOpenSessions(limit = 150) {
+  const supabase = createAdminClient();
+  return sessionRows((selection) =>
+    typedSessionQuery(supabase
+      .from("sessions")
+      .select(selection)
+      .eq("status", "scheduled")
+      .gt("ends_at", new Date().toISOString())
+      .order("starts_at")
+      .limit(limit)),
+  );
+}
+
 export async function listAllSessions() {
   const supabase = createAdminClient();
   const all: SessionView[] = [];

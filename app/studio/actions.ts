@@ -21,7 +21,7 @@ import { classColorField } from "@/lib/class-colors";
 import { rpc } from "@/lib/rpc";
 import { removeImage, saveImage } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getCurrentAccount, getCurrentRole, type AppRole } from "@/lib/auth";
+import { getCurrentAccount, getCurrentRole, verifyAdminPassword, type AppRole } from "@/lib/auth";
 
 function redirectError(error: unknown) {
   return (
@@ -129,6 +129,21 @@ async function adminAccount() {
   return account;
 }
 
+/** Re-check the signed-in admin's password before a destructive change. */
+async function confirmAdminPassword(password: string) {
+  const account = await adminAccount();
+  if (!password) throw new Error("Enter your admin password to confirm.");
+  const { data, error } = await createAdminClient()
+    .from("admin_accounts")
+    .select("password_hash")
+    .eq("id", account.id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data || !verifyAdminPassword(password, data.password_hash)) {
+    throw new Error("That admin password is incorrect.");
+  }
+}
+
 async function logCustomerChange(customerId: string, action: "created" | "updated" | "cancelled" | "sale", summary: string) {
   const account = await getCurrentAccount();
   if (!account || (account.role !== "admin" && account.role !== "coach")) return;
@@ -212,9 +227,7 @@ export async function updateClass(formData: FormData) {
 export async function deleteClassType(formData: FormData) {
   const path = safeReturnPath(formData, "/studio/courses/course-type");
   await run(path, async () => {
-    if (String(formData.get("admin_code") ?? "") !== "1234") {
-      throw new Error("The admin code is incorrect.");
-    }
+    await confirmAdminPassword(String(formData.get("admin_password") ?? ""));
 
     const classId = requiredId(formData, "id", "Course type");
     const supabase = createAdminClient();

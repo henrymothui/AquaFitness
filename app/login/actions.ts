@@ -1,7 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { accountHome, authenticateAdminAccount, authenticateCoachAccount, logoutAccount, type AppAccount } from "@/lib/auth";
+import {
+  accountHome,
+  assertLoginAllowed,
+  authenticateAdminAccount,
+  authenticateCoachAccount,
+  clearLoginFailures,
+  logoutAccount,
+  recordLoginFailure,
+  TooManyAttemptsError,
+  type AppAccount,
+} from "@/lib/auth";
 import { authenticateMember, registerMember } from "@/lib/user-management";
 import { getI18n } from "@/lib/i18n";
 
@@ -13,22 +23,28 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
 
+  if (!username || !password) return { error: errors.credentials };
+
   let account: AppAccount | null;
   try {
+    await assertLoginAllowed(username);
     account = await authenticateAdminAccount(username, password);
     if (!account) account = await authenticateCoachAccount(username, password);
     if (!account && username.includes("@")) {
       account = await authenticateMember(username, password) as AppAccount | null;
     }
   } catch (cause) {
+    if (cause instanceof TooManyAttemptsError) return { error: errors.tooMany };
     if (cause instanceof Error && cause.message.includes("admin_accounts") && cause.message.includes("schema cache")) {
       return { error: errors.setup };
     }
     return { error: errors.connect };
   }
   if (!account) {
+    await recordLoginFailure(username).catch(() => undefined);
     return { error: errors.credentials };
   }
+  await clearLoginFailures(username).catch(() => undefined);
   redirect(accountHome(account.role));
 }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { logout } from "@/app/login/actions";
 import { BrandMark } from "@/components/ui";
 
@@ -244,9 +244,9 @@ export function StudioNav({ role }: { role: "admin" | "coach" }) {
   const open = stale ? false : navState.open;
   const openGroup = stale ? currentGroup : navState.group;
 
-  const setOpen = useCallback((next: boolean) => {
+  function setOpen(next: boolean) {
     setNavState({ path: pathname, open: next, group: openGroup });
-  }, [pathname, openGroup]);
+  }
 
   function toggleGroup(id: string) {
     setNavState({ path: pathname, open, group: openGroup === id ? null : id });
@@ -257,14 +257,14 @@ export function StudioNav({ role }: { role: "admin" | "coach" }) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") setNavState((state) => ({ ...state, open: false }));
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, setOpen]);
+  }, [open]);
 
   return (
     <>
