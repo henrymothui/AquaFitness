@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentAccount, hashPassword, verifyPassword } from "@/lib/auth";
+import { getCurrentAccount, hashPassword, verifyAdminPassword } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 function backWith(key: "error" | "notice", value: string): never {
@@ -38,7 +38,7 @@ export async function updateAdminProfile(formData: FormData) {
       .select("password_hash")
       .eq("id", account.id)
       .maybeSingle();
-    if (credentialsError || !credentials || !verifyPassword(currentPassword, credentials.password_hash)) {
+    if (credentialsError || !credentials || !verifyAdminPassword(currentPassword, credentials.password_hash)) {
       backWith("error", "Current password is incorrect.");
     }
 

@@ -34,7 +34,7 @@ function StatusPill({ status, copy }: { status: string; copy: Dictionary["public
   const labels: Record<string, string> = { attended: copy.checkedIn, no_show: copy.absent, booked: copy.booked, pending: copy.pending, pending_payment: copy.pending, paid: copy.paid, active: copy.active, rejected: copy.rejected, cancelled: copy.cancelled, expired: copy.expired, exhausted: copy.exhausted };
   const label = labels[status] ?? status.replaceAll("_", " ");
 
-  return <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold capitalize ${tone}`}>{label}</span>;
+  return <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold ${tone}`}>{label}</span>;
 }
 
 function SectionTitle({ kicker, title, aside }: { kicker: string; title: string; aside?: React.ReactNode }) {
@@ -100,6 +100,7 @@ export function AccountTabs({
     if (!b.startsAt) return -1;
     return new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
   });
+  const nextBooking = orderedBookings.find((booking) => booking.canCancel && booking.startsAt);
   const tabs: { id: TabKey; label: string }[] = [
     { id: "credits", label: copy.tabs[0] },
     { id: "schedule", label: copy.tabs[1] },
@@ -122,7 +123,7 @@ export function AccountTabs({
           </div>
         </div>
 
-        <div className="flex overflow-x-auto border-t border-black/10 px-3 sm:px-6" role="tablist" aria-label={copy.sections}>
+        <div className="grid grid-cols-3 border-t border-black/10 px-1 sm:flex sm:px-6" role="tablist" aria-label={copy.sections}>
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -134,10 +135,10 @@ export function AccountTabs({
                 aria-selected={active}
                 aria-controls={`account-panel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative shrink-0 px-3 py-4 font-display text-xs font-semibold uppercase tracking-[0.1em] transition sm:px-5 ${active ? "text-black" : "text-black/45 hover:text-black/75"}`}
+                className={`relative px-1.5 py-3.5 text-center font-display text-[11px] font-semibold uppercase leading-tight tracking-[0.06em] transition sm:shrink-0 sm:px-5 sm:py-4 sm:text-xs sm:tracking-[0.1em] ${active ? "text-black" : "text-black/45 hover:text-black/75"}`}
               >
                 {tab.label}
-                <span className={`absolute inset-x-3 bottom-0 h-[2px] transition sm:inset-x-5 ${active ? "bg-[#e10600]" : "bg-transparent"}`} />
+                <span className={`absolute inset-x-2 bottom-0 h-[2px] transition sm:inset-x-5 ${active ? "bg-[#e10600]" : "bg-transparent"}`} />
               </button>
             );
           })}
@@ -153,25 +154,40 @@ export function AccountTabs({
       >
         {activeTab === "credits" ? (
           <div className="grid gap-6">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <article className="relative isolate overflow-hidden rounded-2xl bg-[#11191b] p-5 text-white shadow-lg shadow-black/10 sm:p-6">
+            {nextBooking ? (
+              <button type="button" onClick={() => setActiveTab("schedule")} className="group flex items-center gap-4 rounded-2xl border border-black/10 bg-white p-4 text-left shadow-sm transition hover:border-black/20 hover:shadow-md sm:p-5">
+                <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[#e10600] text-white">
+                  <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/80">{new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en", { month: "short", timeZone: timezone }).format(new Date(nextBooking.startsAt!))}</span>
+                  <span className="font-display text-xl font-semibold leading-none">{new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en", { day: "numeric", timeZone: timezone }).format(new Date(nextBooking.startsAt!))}</span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#e10600]">{copy.nextClass}</span>
+                  <span className="mt-1 block truncate font-display text-xl font-semibold text-black">{nextBooking.title}</span>
+                  <span className="block text-xs text-black/50">{formatWhen(nextBooking.startsAt!, timezone, locale)}</span>
+                </span>
+                <span aria-hidden="true" className="text-lg text-black/30 transition group-hover:translate-x-0.5 group-hover:text-[#e10600]">→</span>
+              </button>
+            ) : null}
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <article className="relative isolate overflow-hidden rounded-2xl bg-[#11191b] p-4 text-white shadow-lg shadow-black/10 sm:p-6">
                 <div aria-hidden="true" className="absolute -right-14 -top-20 -z-10 h-56 w-56 rounded-full border border-white/10" />
                 <div aria-hidden="true" className="absolute -right-5 -top-11 -z-10 h-36 w-36 rounded-full border border-white/10" />
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/55">{copy.creditsAvailable}</p>
-                    <p className="mt-4 font-display text-5xl font-semibold tabular-nums">{creditsAvailable}</p>
-                    <p className="mt-1 text-sm text-white/55">{copy.ready}</p>
+                    <p className="mt-3 font-display text-4xl font-semibold tabular-nums sm:mt-4 sm:text-5xl">{creditsAvailable}</p>
+                    <p className="mt-1 text-xs text-white/55 sm:text-sm">{copy.ready}</p>
                   </div>
-                  <Link href="/book-now/credits" className="inline-flex min-h-11 w-40 shrink-0 items-center justify-center rounded-full bg-[#e10600] px-5 py-3 text-center font-display text-xs font-semibold uppercase tracking-[0.1em] text-white transition hover:bg-[#c10500]">
+                  <Link href="/book-now/credits" className="inline-flex min-h-10 w-full shrink-0 items-center justify-center rounded-full bg-[#e10600] px-4 py-2.5 text-center font-display text-[11px] font-semibold uppercase tracking-[0.1em] text-white transition hover:bg-[#c10500] sm:min-h-11 sm:w-40 sm:px-5 sm:py-3 sm:text-xs">
                   {copy.purchaseCredit}
                   </Link>
                 </div>
               </article>
-              <article className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-6">
+              <article className="flex flex-col rounded-2xl border border-black/10 bg-white p-4 shadow-sm sm:p-6">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/45">{copy.creditsConsumed}</p>
-                <p className="mt-4 font-display text-5xl font-semibold tabular-nums text-black">{creditsConsumed}</p>
-                <p className="mt-1 text-sm text-black/50">{copy.usedPackages}</p>
+                <p className="mt-3 font-display text-4xl font-semibold tabular-nums text-black sm:mt-4 sm:text-5xl">{creditsConsumed}</p>
+                <p className="mt-1 text-xs text-black/50 sm:text-sm">{copy.usedPackages}</p>
+                <Link href="/book-now" className="mt-auto inline-flex min-h-10 w-full items-center justify-center rounded-full border border-black/15 px-4 py-2.5 font-display text-[11px] font-semibold uppercase tracking-[0.1em] text-black/75 transition hover:border-black/40 sm:hidden">{copy.bookCourse}</Link>
               </article>
             </div>
 

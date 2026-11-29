@@ -101,3 +101,8 @@ export function dayBounds(isoDate: string, timeZone: string) {
     to: zonedTimeToUtc(addDays(isoDate, 1), "00:00", timeZone).toISOString(),
   };
 }
+
+/** ISO timestamp for a number of hours before now. */
+export function hoursAgoIso(hours: number) {
+  return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+}

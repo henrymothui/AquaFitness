@@ -216,3 +216,13 @@ details::details-content {
   content-visibility: visible;
   transition: none;
 }
+
+/* Visible keyboard focus everywhere, without showing rings on mouse clicks. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #e10600;
+  outline-offset: 2px;
+}
+
+.studio-shell :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--color-pool);
+}

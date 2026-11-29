@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 
 if (existsSync(".env.local")) {
@@ -106,6 +107,56 @@ if (!classTypes[0]) throw new Error("The Aqua Fit class type is missing; run `su
 await removeOldMaiDemoIdentity();
 
 const now = new Date();
+
+// The migrations seed fixed dates that eventually fall into the past. Keep a
+// rolling three-week local timetable so the booking pages always have classes.
+const weeklyTimetable = [
+  { weekday: 1, time: "07:30", name: "Aqua Fit" },
+  { weekday: 2, time: "18:00", name: "Aqua Strength" },
+  { weekday: 3, time: "07:30", name: "Aqua Restore" },
+  { weekday: 4, time: "18:00", name: "Aqua Fit" },
+  { weekday: 5, time: "07:30", name: "Aqua Strength" },
+  { weekday: 6, time: "08:30", name: "Saturday Wave" },
+];
+
+function stableUuid(seed) {
+  const hex = createHash("md5").update(seed).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+function zonedOffsetMinutes(date, timeZone) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  }).formatToParts(date).map((part) => [part.type, part.value]));
+  const asUtc = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute));
+  return Math.round((asUtc - date.getTime()) / 60000);
+}
+
+const { timezone } = assertOk(await supabase.from("studio_settings").select("timezone").eq("id", 1).single());
+const allTypes = assertOk(await supabase.from("class_types").select("id, name, duration_minutes, default_capacity").eq("active", true));
+const timetableRows = [];
+for (let day = 0; day < 21; day += 1) {
+  const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + day));
+  for (const slot of weeklyTimetable.filter((item) => item.weekday === date.getUTCDay())) {
+    const type = allTypes.find((item) => item.name.toLowerCase() === slot.name.toLowerCase());
+    if (!type) continue;
+    const [hour, minute] = slot.time.split(":").map(Number);
+    const wallClock = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), hour, minute));
+    const startsAt = new Date(wallClock.getTime() - zonedOffsetMinutes(wallClock, timezone) * 60000);
+    if (startsAt <= now) continue;
+    timetableRows.push({
+      id: stableUuid(`timetable:${type.id}:${startsAt.toISOString()}`),
+      class_type_id: type.id,
+      starts_at: startsAt.toISOString(),
+      ends_at: new Date(startsAt.getTime() + type.duration_minutes * 60000).toISOString(),
+      capacity: type.default_capacity,
+      credits_required: 1,
+    });
+  }
+}
+if (timetableRows.length) {
+  assertOk(await supabase.from("sessions").upsert(timetableRows, { onConflict: "id", ignoreDuplicates: true }));
+}
 const sampleSessions = assertOk(await supabase
   .from("sessions")
   .select("id")
@@ -238,4 +289,5 @@ assertOk(await supabase.from("credit_ledger").upsert(extraBookingLedgerRows, { o
 assertOk(await supabase.from("credit_orders").upsert(orderRows, { onConflict: "id" }));
 assertOk(await supabase.from("credit_orders").upsert(pendingOrderRows, { onConflict: "id" }));
 
+console.log(`Kept ${timetableRows.length} upcoming timetable classes.`);
 console.log(`Seeded ${members.length} local Supabase Auth users, ${pendingOrderRows.length} pending orders, and ${extraBookingRows.length} extra bookings. Shared password: ${password}`);

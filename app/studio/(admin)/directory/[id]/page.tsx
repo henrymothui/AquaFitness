@@ -11,7 +11,7 @@ import {
   getCustomer,
   getCustomerDiscount,
   getSettings,
-  listAllSessions,
+  listOpenSessions,
   listDiscountPlans,
   listDiscounts,
   listPackages,
@@ -37,15 +37,13 @@ export default async function CustomerPage({
     getSettings(),
     customerAdminEvents(id),
     customerCreditBalances([id]),
-    listAllSessions(),
+    listOpenSessions(),
     listDiscountPlans(true),
     getCustomerDiscount(id),
   ]);
   if (!customer) notFound();
   const standingDiscount = grantedDiscount?.active ? grantedDiscount : null;
   const courses = sessions
-    .filter((session) => session.status === "scheduled" && new Date(session.endsAt).getTime() > Date.now())
-    .slice(0, 150)
     .map((session) => ({
       id: session.id,
       creditsRequired: session.creditsRequired,

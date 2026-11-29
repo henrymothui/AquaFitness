@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ExportLink, Flash } from "@/components/ui";
 import { formatMoney, formatWhen } from "@/lib/format";
-import { customerBillingHistory, customerCreditBalances, customerCreditTotals, getSettings, listAllSessions, listCustomers, listDiscountPlans, listGrantedDiscounts } from "@/lib/queries";
+import { customerBillingHistory, customerCreditBalances, customerCreditTotals, getSettings, listOpenSessions, listCustomers, listDiscountPlans, listGrantedDiscounts } from "@/lib/queries";
 import { redirect } from "next/navigation";
 import { AddCustomerButton, StudioCustomerDirectory } from "@/components/studio-customer-directory";
 import { CustomerSectionNav } from "@/components/customer-section-nav";
@@ -32,13 +32,11 @@ export default async function CustomersPage({
     billingTab ? Promise.resolve(new Map<string, { purchased: number; consumed: number }>()) : customerCreditTotals(customerIds),
     billingTab ? customerBillingHistory() : Promise.resolve([]),
     billingTab ? Promise.resolve(null) : getSettings(),
-    billingTab ? Promise.resolve([]) : listAllSessions(),
+    billingTab ? Promise.resolve([]) : listOpenSessions(),
     billingTab ? Promise.resolve([]) : listDiscountPlans(true),
     billingTab ? Promise.resolve([]) : listGrantedDiscounts(),
   ]);
   const courses = sessions
-    .filter((session) => session.status === "scheduled" && new Date(session.endsAt).getTime() > Date.now())
-    .slice(0, 150)
     .map((session) => ({
       id: session.id,
       creditsRequired: session.creditsRequired,
@@ -46,7 +44,7 @@ export default async function CustomersPage({
     }));
 
   return (
-    <main className="grid gap-6">
+    <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <CustomerSectionNav active="directory" />
         {billingTab ? (

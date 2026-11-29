@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rpc } from "@/lib/rpc";
 import { STUDIO_CREDIT_PACKAGE_ID } from "@/lib/studio-credit";
+import { isUuid } from "@/lib/form";
 
 export type StudioSettings = {
   name: string;
@@ -188,8 +189,14 @@ export async function listClassTypes(includeInactive = false) {
 }
 
 export async function getClassType(id: string) {
-  const classes = await listClassTypes(true);
-  return classes.find((classType) => classType.id === id) ?? null;
+  if (!isUuid(id)) return null;
+  const { data, error } = await createAdminClient()
+    .from("class_types")
+    .select("id, name, description, duration_minutes, image_path, color, default_capacity, active")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as ClassType | null) ?? null;
 }
 
 export type CoachAccount = {
@@ -348,6 +355,20 @@ export async function listUpcoming(limit: number) {
   );
 }
 
+/** Scheduled courses that have not ended yet, soonest first. */
+export async function listOpenSessions(limit = 150) {
+  const supabase = createAdminClient();
+  return sessionRows((selection) =>
+    typedSessionQuery(supabase
+      .from("sessions")
+      .select(selection)
+      .eq("status", "scheduled")
+      .gt("ends_at", new Date().toISOString())
+      .order("starts_at")
+      .limit(limit)),
+  );
+}
+
 export async function listAllSessions() {
   const supabase = createAdminClient();
   const all: SessionView[] = [];
@@ -366,6 +387,7 @@ export async function listAllSessions() {
 }
 
 export async function getSession(id: string) {
+  if (!isUuid(id)) return null;
   const supabase = createAdminClient();
   const result = await sessionRows((selection) =>
     typedSessionQuery(supabase.from("sessions").select(selection).eq("id", id)),
@@ -428,6 +450,7 @@ export function listPackages(includeInactive = false) {
 }
 
 export async function getPackage(id: string) {
+  if (!isUuid(id)) return null;
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("packages")
@@ -684,6 +707,7 @@ export async function customerCreditTotals(customerIds: string[]) {
 }
 
 export async function getCustomer(id: string) {
+  if (!isUuid(id)) return null;
   const supabase = createAdminClient();
   const result = await supabase
     .from("customers")
@@ -964,6 +988,19 @@ export async function customerBookings(customerId: string) {
       ),
     };
   });
+}
+
+/** Upcoming sessions this member already holds a booking for. */
+export async function customerBookedSessionIds(customerId: string) {
+  const data = await rows<{ session_id: string }>(
+    createAdminClient()
+      .from("bookings")
+      .select("session_id, sessions!inner(starts_at)")
+      .eq("customer_id", customerId)
+      .eq("status", "booked")
+      .gt("sessions.starts_at", new Date().toISOString()),
+  );
+  return [...new Set(data.map((row) => row.session_id))];
 }
 
 export async function roster(sessionId: string) {

@@ -15,7 +15,14 @@ export function priceAfterPercent(priceCents: number, percent: number) {
 }
 
 export function formatWhen(iso: string, timeZone: string, locale: "en" | "vi" = "en") {
-  return new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-SG", {
+  if (locale === "vi") {
+    // Vietnamese reads naturally as "Thứ 2, 30/11 · 7:30" rather than the default "7:30 Thứ 2, 30 thg 11".
+    const date = new Date(iso);
+    const day = new Intl.DateTimeFormat("vi-VN", { timeZone, weekday: "short", day: "numeric", month: "numeric" }).format(date);
+    const time = new Intl.DateTimeFormat("vi-VN", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+    return `${day} · ${time}`;
+  }
+  return new Intl.DateTimeFormat("en-SG", {
     timeZone,
     weekday: "short",
     day: "numeric",

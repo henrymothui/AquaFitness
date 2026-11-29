@@ -6,6 +6,8 @@ import { getCurrentAccount } from "@/lib/auth";
 import { getCustomer } from "@/lib/queries";
 import { rpc } from "@/lib/rpc";
 import { getI18n } from "@/lib/i18n";
+import { bookingErrorKind } from "@/lib/errors";
+import { isUuid } from "@/lib/form";
 
 export async function checkoutBookings(formData: FormData) {
   const { t } = await getI18n();
@@ -15,7 +17,7 @@ export async function checkoutBookings(formData: FormData) {
 
   const sessionIds = [...new Set(formData.getAll("session_id").map(String))];
   if (!sessionIds.length) redirect(`/book-now?error=${encodeURIComponent(messages.add)}`);
-  if (sessionIds.length > 12 || sessionIds.some((id) => !/^[\da-f-]{36}$/i.test(id))) {
+  if (sessionIds.length > 12 || sessionIds.some((id) => !isUuid(id))) {
     redirect(`/book-now?error=${encodeURIComponent(messages.invalid)}`);
   }
 
@@ -27,8 +29,16 @@ export async function checkoutBookings(formData: FormData) {
       p_session_ids: sessionIds,
       p_customer_id: customer.id,
     });
-  } catch {
-    redirect(`/book-now?error=${encodeURIComponent(messages.checkout)}`);
+  } catch (cause) {
+    const kind = bookingErrorKind(cause);
+    const message = {
+      full: messages.full,
+      alreadyBooked: messages.alreadyBooked,
+      credits: messages.notEnoughCredits,
+      unavailable: messages.unavailable,
+      other: messages.checkout,
+    }[kind];
+    redirect(`/book-now?error=${encodeURIComponent(message)}`);
   }
 
   for (const id of sessionIds) revalidatePath(`/studio/courses/schedule/${id}`);
@@ -51,7 +61,7 @@ export async function placeCreditOrder(formData: FormData) {
     items = parsed.map((item) => {
       if (!item || typeof item !== "object") throw new Error();
       const record = item as Record<string, unknown>;
-      if (typeof record.id !== "string" || !/^[\da-f-]{36}$/i.test(record.id)) throw new Error();
+      if (!isUuid(record.id)) throw new Error();
       if (typeof record.quantity !== "number" || !Number.isInteger(record.quantity) || record.quantity < 1 || record.quantity > 10) throw new Error();
       return { id: record.id, quantity: Number(record.quantity) };
     });

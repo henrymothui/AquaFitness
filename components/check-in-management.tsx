@@ -27,6 +27,7 @@ function actionLabel(status: string) {
 export function CheckInManagement({
   sessions,
   participants,
+  bookedCounts = {},
   courseId,
   timezone,
   assignedOnly = false,
@@ -35,6 +36,7 @@ export function CheckInManagement({
 }: {
   sessions: SessionView[];
   participants: Participant[];
+  bookedCounts?: Record<string, number>;
   courseId: string;
   timezone: string;
   assignedOnly?: boolean;
@@ -45,6 +47,8 @@ export function CheckInManagement({
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Courses from three hours ago onward are the ones staff usually check in.
+  const [soonCutoff] = useState(() => new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString());
   const [canceling, setCanceling] = useState<{ bookingId: string; sessionId: string; customerName: string; courseTitle: string } | null>(null);
 
   const rows = useMemo(() => {
@@ -69,6 +73,25 @@ export function CheckInManagement({
   const selectedCourse = sessions.find((session) => session.id === courseId) ?? null;
   const returnTo = courseId ? `/studio/check-in?course=${courseId}` : "/studio/check-in";
   const moreFiltersActive = status !== "all";
+  const upNext = courseOptions.filter((session) => session.status === "scheduled" && session.endsAt >= soonCutoff).slice(0, 4);
+  const bookedCount = (id: string) => bookedCounts[id] ?? participants.filter((person) => person.sessionId === id).length;
+  const upNextPicker = upNext.length ? (
+    <div className="grid gap-2 text-left">
+      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink/50">Up next</p>
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {upNext.map((session) => (
+          <button key={session.id} type="button" onClick={() => selectCourse(session.id)} className="flex items-center gap-3 rounded-xl border border-line bg-white p-3 text-left transition hover:border-pool hover:shadow-sm">
+            <i className="h-10 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: session.classTypeColor }} aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-ink">{session.title}</span>
+              <span className="block text-xs text-ink/60">{new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: timezone }).format(new Date(session.startsAt))}</span>
+            </span>
+            <span className="shrink-0 rounded-full bg-foam px-2 py-1 text-xs font-semibold tabular-nums text-tide">{bookedCount(session.id)}/{session.capacity}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  ) : null;
 
   function recordedBy(person: Participant) {
     if (!person.statusSetBy || !person.statusSetAt) return null;
@@ -187,7 +210,7 @@ export function CheckInManagement({
 
       <div className="md:hidden">
         {!selectedCourse ? (
-          <p className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-sm text-ink/60">{assignedOnly && sessions.length === 0 ? "No courses are assigned to you yet." : "Select a course to see who needs check-in."}</p>
+          upNextPicker ?? <p className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-sm text-ink/60">{assignedOnly && sessions.length === 0 ? "No courses are assigned to you yet." : "Select a course to see who needs check-in."}</p>
         ) : rows.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-sm text-ink/60">No bookings match these filters.</p>
         ) : (
@@ -221,7 +244,7 @@ export function CheckInManagement({
         <table className="w-full min-w-[940px] border-collapse text-left text-sm">
           <thead className="bg-foam text-[11px] uppercase tracking-[0.12em] text-ink/65"><tr>{["Client", "Course", "Date & time", "Coach", "Status", "Manage"].map((heading) => <th key={heading} scope="col" className="border-b border-line px-4 py-3.5 font-bold">{heading}</th>)}</tr></thead>
           <tbody className="divide-y divide-line/80">
-            {!selectedCourse ? <tr><td colSpan={6} className="px-4 py-12 text-center text-sm text-ink/60">{assignedOnly && sessions.length === 0 ? "No courses are assigned to you yet." : "Select a course to see who needs check-in."}</td></tr> : rows.length === 0 ? <tr><td colSpan={6} className="px-4 py-12 text-center text-sm text-ink/60">No bookings match these filters.</td></tr> : rows.map(({ session, person, date }) => (
+            {!selectedCourse ? <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-ink/60">{upNextPicker ? <div className="mb-4">{upNextPicker}</div> : null}{assignedOnly && sessions.length === 0 ? "No courses are assigned to you yet." : "Select a course to see who needs check-in."}</td></tr> : rows.length === 0 ? <tr><td colSpan={6} className="px-4 py-12 text-center text-sm text-ink/60">No bookings match these filters.</td></tr> : rows.map(({ session, person, date }) => (
               <tr key={`${session.id}-${person.id}`} className="align-middle transition-colors odd:bg-white even:bg-foam/35 hover:bg-sand/45">
                 <td className="px-4 py-3.5"><p className="font-semibold text-ink">{person.customerName}</p><span className="mt-1 block text-xs text-ink/55">{person.customerEmail || "No email"}</span>{recordedBy(person) ? <span className="mt-1 block text-xs text-ink/55">{recordedBy(person)}</span> : null}</td>
                 <td className="px-4 py-3.5"><p className="font-semibold text-ink">{session.title}</p><span className="mt-1 block text-xs text-ink/55">{session.classTypeName}</span></td>
