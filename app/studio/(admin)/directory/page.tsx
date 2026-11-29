@@ -44,7 +44,7 @@ export default async function CustomersPage({
     }));
 
   return (
-    <main className="grid gap-6">
+    <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <CustomerSectionNav active="directory" />
         {billingTab ? (

@@ -26,7 +26,7 @@ export default async function OrdersPage({
   const confirmedOrders = billingTab ? await confirmedCreditOrders() : [];
 
   return (
-    <main className="grid gap-6">
+    <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
       <CustomerSectionNav active={billingTab ? "billing" : "orders"} />
 
       <Flash error={params.error} notice={params.notice} />

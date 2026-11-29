@@ -67,6 +67,12 @@ function coachName(session: SessionView, coaches: CoachOption[] = []) {
 function CourseList({ sessions, participants, timezone, courseTypes, coaches = [], month, courseTypeId }: { sessions: SessionView[]; participants: Participant[]; timezone: string; courseTypes: ClassType[]; coaches?: CoachOption[]; month: string; courseTypeId: string }) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [nowIso] = useState(() => new Date().toISOString());
+  const statusOf = (session: SessionView) => session.status !== "scheduled"
+    ? { label: "Cancelled", tone: "border-line bg-slate-50 text-ink/55" }
+    : session.endsAt < nowIso
+      ? { label: "Completed", tone: "border-emerald-200 bg-emerald-50 text-emerald-700" }
+      : { label: "Scheduled", tone: "border-pool/20 bg-[#edf6f9] text-lagoon" };
   const monthOptions = [...new Set([
     ...upcomingMonthKeys(timezone),
     month,
@@ -128,8 +134,8 @@ function CourseList({ sessions, participants, timezone, courseTypes, coaches = [
                 <span className={`block truncate text-[15px] font-semibold leading-tight ${editable ? "text-pool" : "text-ink/60"}`}>{session.title}</span>
                 <span className="mt-0.5 block truncate text-xs text-ink/55">{date} · {time}</span>
               </div>
-              <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${editable ? "border-pool/20 bg-[#edf6f9] text-lagoon" : "border-line bg-slate-50 text-ink/55"}`}>
-                {editable ? "Scheduled" : "Cancelled"}
+              <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusOf(session).tone}`}>
+                {statusOf(session).label}
               </span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 border-t border-line/60 pt-2 text-xs text-ink/60">
@@ -163,7 +169,7 @@ function CourseList({ sessions, participants, timezone, courseTypes, coaches = [
             return <tr key={session.id} onClick={editable ? () => setSelectedId(session.id) : undefined} className={editable ? "cursor-pointer hover:bg-slate-50/70" : "hover:bg-slate-50/70"}>
               <td className="px-4 py-3">{editable ? <button type="button" aria-label={`Edit ${session.title}`} onClick={() => setSelectedId(session.id)} className="text-left font-semibold text-pool hover:underline">{session.title}</button> : <span className="font-semibold text-ink/60">{session.title}</span>}<span className="mt-1 block text-xs text-ink/55">{session.classTypeName}</span></td>
               <td className="px-4 py-3 font-medium text-ink">{coachName(session, coaches) || "—"}</td>
-              <td className="whitespace-nowrap px-4 py-3"><span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${session.status === "scheduled" ? "border-pool/20 bg-[#edf6f9] text-lagoon" : "border-line bg-slate-50 text-ink/55"}`}>{session.status === "scheduled" ? "Scheduled" : "Cancelled"}</span></td>
+              <td className="whitespace-nowrap px-4 py-3"><span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${statusOf(session).tone}`}>{statusOf(session).label}</span></td>
               <td className="whitespace-nowrap px-4 py-3 text-ink/75">{date}</td>
               <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-ink/75">{time}</td>
               <td className="px-4 py-3 tabular-nums">{session.capacity}</td>

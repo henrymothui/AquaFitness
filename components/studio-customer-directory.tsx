@@ -130,16 +130,16 @@ export function StudioCustomerDirectory({
             ))}
           </ul>
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[1180px] table-fixed text-left text-sm">
+            <table className="w-full min-w-[1060px] table-fixed text-left text-sm">
               <colgroup>
-                <col className="w-[200px]" />
-                <col className="w-[120px]" />
-                <col className="w-[220px]" />
-                <col className="w-[160px]" />
-                <col className="w-[120px]" />
-                <col className="w-[120px]" />
-                <col className="w-[120px]" />
-                <col className="w-[120px]" />
+                <col className="w-[190px]" />
+                <col className="w-[100px]" />
+                <col className="w-[210px]" />
+                <col className="w-[150px]" />
+                <col className="w-[110px]" />
+                <col className="w-[100px]" />
+                <col className="w-[100px]" />
+                <col className="w-[100px]" />
               </colgroup>
               <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
                 <tr>
