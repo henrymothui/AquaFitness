@@ -34,7 +34,7 @@ function StatusPill({ status, copy }: { status: string; copy: Dictionary["public
   const labels: Record<string, string> = { attended: copy.checkedIn, no_show: copy.absent, booked: copy.booked, pending: copy.pending, pending_payment: copy.pending, paid: copy.paid, active: copy.active, rejected: copy.rejected, cancelled: copy.cancelled, expired: copy.expired, exhausted: copy.exhausted };
   const label = labels[status] ?? status.replaceAll("_", " ");
 
-  return <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold capitalize ${tone}`}>{label}</span>;
+  return <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold ${tone}`}>{label}</span>;
 }
 
 function SectionTitle({ kicker, title, aside }: { kicker: string; title: string; aside?: React.ReactNode }) {

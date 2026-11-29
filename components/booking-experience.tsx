@@ -73,7 +73,8 @@ export function BookingExperience({
   const year = monthDate.getUTCFullYear();
   const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
   const dateLocale = locale === "vi" ? "vi-VN" : "en";
-  const monthLabel = new Intl.DateTimeFormat(dateLocale, { month: "long", year: "numeric", timeZone: "UTC" }).format(monthDate);
+  const rawMonthLabel = new Intl.DateTimeFormat(dateLocale, { month: "long", year: "numeric", timeZone: "UTC" }).format(monthDate);
+  const monthLabel = rawMonthLabel.charAt(0).toLocaleUpperCase(dateLocale) + rawMonthLabel.slice(1);
   const dayCount = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const offset = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
 
@@ -240,7 +241,7 @@ export function BookingExperience({
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-3 border-t border-black/[0.06] bg-[#fbfbfb] px-3 py-2.5 sm:px-4">
-                    <span className="text-[10px] text-black/40">{session.description || (locale === "vi" ? "Bài tập ít va đập với sự hỗ trợ của nước." : "A low-impact workout with the water working with you.")}</span>
+                    <span className="text-[10px] text-black/40">{session.description || (locale === "vi" ? "Bài tập nhẹ nhàng cho khớp, có nước nâng đỡ." : "A low-impact workout with the water working with you.")}</span>
                     <button type="button" disabled={!spots || inCart || booked} onClick={() => addToCart(session.id)} className="shrink-0 rounded-full bg-[#e10600] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-white transition hover:bg-[#c10500] disabled:cursor-not-allowed disabled:bg-black/10 disabled:text-black/40">{booked ? copy.booked : inCart ? copy.added : spots ? copy.addClass : copy.full}</button>
                   </div>
                 </article>;
@@ -258,7 +259,7 @@ export function BookingExperience({
 
         {cartOpen && cart.length > 0 ? <div className="fixed inset-0 z-40 flex justify-end bg-black/35" onClick={() => setCartOpen(false)}>
           <aside role="dialog" aria-modal="true" aria-label={copy.yourBooking} onClick={(event) => event.stopPropagation()} className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
-            <div className="flex items-start justify-between border-b border-black/10 px-6 py-5"><div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#e10600]">{copy.readyWhen}</p><h2 className="mt-1 font-display text-3xl font-semibold uppercase text-black">{copy.yourBooking}</h2></div><button type="button" aria-label={locale === "vi" ? "Đóng lịch đặt" : "Close booking"} onClick={() => setCartOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-full bg-black/5 text-xl text-black/60">×</button></div>
+            <div className="flex items-start justify-between border-b border-black/10 px-6 py-5"><div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#e10600]">{copy.readyWhen}</p><h2 className="mt-1 font-display text-3xl font-semibold uppercase text-black">{copy.yourBooking}</h2></div><button type="button" aria-label={locale === "vi" ? "Đóng" : "Close booking"} onClick={() => setCartOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-full bg-black/5 text-xl text-black/60">×</button></div>
             <ul className="flex-1 divide-y divide-black/[0.07] overflow-y-auto px-6">
               {cartSessions.map((session) => <li key={session.id} className="flex items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="truncate text-sm font-semibold text-black/80">{session.title}</p><p className="mt-1 text-xs text-black/45">{new Intl.DateTimeFormat(dateLocale, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: timezone }).format(new Date(session.startsAt))}</p><p className="mt-1 text-[10px] text-black/40">{creditWord(session.creditsRequired, copy)}</p></div><button type="button" onClick={() => setCart((items) => items.filter((id) => id !== session.id))} className="rounded-full px-3 py-2 text-xs font-semibold text-black/45 hover:bg-[#fff0ef] hover:text-[#e10600]">{copy.remove}</button></li>)}
             </ul>

@@ -15,7 +15,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <span aria-hidden="true" className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#fff0ef] text-xl text-[#e10600]">!</span>
         <h1 className="mt-5 font-display text-2xl font-semibold uppercase text-black">{vi ? "Đã xảy ra sự cố" : "Something went wrong"}</h1>
         <p className="mt-2 text-sm leading-6 text-black/55">
-          {vi ? "Trang này chưa tải được. Vui lòng thử lại sau giây lát." : "This page couldn’t load just now. Please try again in a moment."}
+          {vi ? "Trang chưa tải được. Vui lòng thử lại sau giây lát." : "This page couldn’t load just now. Please try again in a moment."}
         </p>
         {error.digest ? <p className="mt-2 font-mono text-[10px] text-black/30">Ref {error.digest}</p> : null}
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
