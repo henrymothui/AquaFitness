@@ -33,7 +33,7 @@ export function LoginForm({ copy }: { copy: LoginCopy }) {
           </div>
           <div>
             <label htmlFor="login-password" className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.17em] text-black/60">{copy.password}</label>
-            <input id="login-password" name="password" type="password" autoComplete="current-password" required placeholder={copy.passwordPlaceholder} className="login-input" />
+            <PasswordInput id="login-password" autoComplete="current-password" placeholder={copy.passwordPlaceholder} showLabel={copy.showPassword} hideLabel={copy.hidePassword} />
           </div>
           {state?.error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{state.error}</p> : null}
           <button type="submit" disabled={pending} className="group flex w-full items-center justify-center gap-3 rounded-full bg-[#e10600] px-5 py-4 text-sm font-semibold uppercase tracking-[0.1em] text-white shadow-lg shadow-[#e10600]/15 transition hover:-translate-y-0.5 hover:bg-[#c10500] disabled:cursor-wait disabled:opacity-70">
@@ -74,7 +74,7 @@ export function LoginForm({ copy }: { copy: LoginCopy }) {
               </div>
               <div>
                 <label htmlFor="signup-password" className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.17em] text-black/60">{copy.password}</label>
-                <input id="signup-password" name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} placeholder={copy.passwordPlaceholder} className="login-input" />
+                <PasswordInput id="signup-password" autoComplete="new-password" minLength={12} placeholder={copy.passwordPlaceholder} showLabel={copy.showPassword} hideLabel={copy.hidePassword} />
                 <p className="mt-2 text-xs text-black/45">{copy.passwordHelp}</p>
               </div>
               {registrationState?.error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{registrationState.error}</p> : null}
@@ -92,6 +92,18 @@ export function LoginForm({ copy }: { copy: LoginCopy }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function PasswordInput({ id, autoComplete, placeholder, showLabel, hideLabel, minLength }: { id: string; autoComplete: string; placeholder: string; showLabel: string; hideLabel: string; minLength?: number }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input id={id} name="password" type={visible ? "text" : "password"} autoComplete={autoComplete} required minLength={minLength} placeholder={placeholder} className="login-input pr-20" />
+      <button type="button" onClick={() => setVisible((value) => !value)} aria-controls={id} aria-pressed={visible} className="absolute inset-y-0 right-2 my-auto h-9 rounded-full px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45 transition hover:bg-black/5 hover:text-black">
+        {visible ? hideLabel : showLabel}
+      </button>
     </div>
   );
 }
