@@ -24,6 +24,7 @@ export function BookingExperience({
   sessions,
   classes,
   counts,
+  bookedIds = [],
   timezone,
   credits,
   memberName,
@@ -35,6 +36,7 @@ export function BookingExperience({
   sessions: SessionView[];
   classes: ClassType[];
   counts: Record<string, number>;
+  bookedIds?: string[];
   timezone: string;
   credits: number;
   memberName: string;
@@ -161,6 +163,7 @@ export function BookingExperience({
                 const taken = counts[session.id] ?? 0;
                 const spots = Math.max(0, session.capacity - taken);
                 const inCart = cart.includes(session.id);
+                const booked = bookedIds.includes(session.id);
                 return <article key={session.id} className="group overflow-hidden rounded-2xl border border-black/[0.08] bg-white transition hover:border-black/15 hover:shadow-md">
                   <div className="flex gap-3 p-3 sm:gap-4 sm:p-4">
                     <div className="flex w-[4.1rem] shrink-0 flex-col items-center justify-center rounded-xl bg-[#111719] px-2 py-3 text-center text-white sm:w-[4.5rem]">
@@ -176,7 +179,7 @@ export function BookingExperience({
                   </div>
                   <div className="flex items-center justify-between gap-3 border-t border-black/[0.06] bg-[#fbfbfb] px-3 py-2.5 sm:px-4">
                     <span className="text-[10px] text-black/40">{session.description || (locale === "vi" ? "Bài tập ít va đập với sự hỗ trợ của nước." : "A low-impact workout with the water working with you.")}</span>
-                    <button type="button" disabled={!spots || inCart} onClick={() => addToCart(session.id)} className="shrink-0 rounded-full bg-[#e10600] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-white transition hover:bg-[#c10500] disabled:cursor-not-allowed disabled:bg-black/10 disabled:text-black/40">{inCart ? copy.added : spots ? copy.addClass : copy.full}</button>
+                    <button type="button" disabled={!spots || inCart || booked} onClick={() => addToCart(session.id)} className="shrink-0 rounded-full bg-[#e10600] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-white transition hover:bg-[#c10500] disabled:cursor-not-allowed disabled:bg-black/10 disabled:text-black/40">{booked ? copy.booked : inCart ? copy.added : spots ? copy.addClass : copy.full}</button>
                   </div>
                 </article>;
               })}

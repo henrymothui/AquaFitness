@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentRole, hashPassword } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isUuid } from "@/lib/form";
 
 const USERNAME = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 
@@ -90,7 +91,7 @@ export async function createCoach(formData: FormData) {
 export async function updateCoach(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) back("error", "Coach is not valid.");
+  if (!isUuid(id)) back("error", "Coach is not valid.");
   const fullName = nameField(formData);
   const username = usernameField(formData);
   const password = passwordPair(formData, false);
@@ -131,7 +132,7 @@ export async function deleteCoach(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
   const confirm = String(formData.get("confirm_username") ?? "").trim().toLowerCase();
-  if (!/^[0-9a-f-]{36}$/i.test(id)) back("error", "Coach is not valid.");
+  if (!isUuid(id)) back("error", "Coach is not valid.");
 
   try {
     const supabase = createAdminClient();

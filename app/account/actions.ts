@@ -6,6 +6,7 @@ import { getCurrentAccount } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rpc } from "@/lib/rpc";
 import { getI18n } from "@/lib/i18n";
+import { isUuid } from "@/lib/form";
 
 export type ProfileActionState = {
   message: string;
@@ -19,7 +20,7 @@ export async function cancelMemberBooking(formData: FormData) {
   if (account?.role !== "public" || !account.customer_id) redirect("/log-in");
 
   const bookingId = String(formData.get("booking_id") ?? "");
-  if (!/^[\da-f-]{36}$/i.test(bookingId)) {
+  if (!isUuid(bookingId)) {
     redirect(`/my-account?error=${encodeURIComponent(messages.cancelInvalid)}`);
   }
 
@@ -60,7 +61,7 @@ export async function deleteMemberCreditOrder(formData: FormData) {
   if (account?.role !== "public" || !account.customer_id) redirect("/log-in");
 
   const orderId = String(formData.get("order_id") ?? "");
-  if (!/^[\da-f-]{36}$/i.test(orderId)) {
+  if (!isUuid(orderId)) {
     redirect(`/my-account?error=${encodeURIComponent(messages.deleteInvalid)}`);
   }
 

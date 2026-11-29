@@ -3,7 +3,7 @@ import { BookingExperience } from "@/components/booking-experience";
 import { PublicHeader, SiteFooter } from "@/components/site-chrome";
 import { getCurrentAccount } from "@/lib/auth";
 import { availableCredits } from "@/lib/demo-member";
-import { bookingCounts, customerSales, getCustomer, getSettings, listClassTypes, listUpcoming } from "@/lib/queries";
+import { bookingCounts, customerBookedSessionIds, customerSales, getCustomer, getSettings, listClassTypes, listUpcoming } from "@/lib/queries";
 import { getI18n } from "@/lib/i18n";
 
 export async function generateMetadata() {
@@ -27,9 +27,10 @@ export default async function BookPage({
     listClassTypes(false),
     account.customer_id ? getCustomer(account.customer_id) : Promise.resolve(null),
   ]);
-  const [bookingMap, sales] = await Promise.all([
+  const [bookingMap, sales, bookedIds] = await Promise.all([
     bookingCounts(sessions.map((session) => session.id)),
     customer ? customerSales(customer.id) : Promise.resolve([]),
+    customer ? customerBookedSessionIds(customer.id) : Promise.resolve([]),
   ]);
   const credits = availableCredits(sales);
 
@@ -41,6 +42,7 @@ export default async function BookPage({
           sessions={sessions}
           classes={classes}
           counts={Object.fromEntries(bookingMap)}
+          bookedIds={bookedIds}
           timezone={settings.timezone}
           credits={credits}
           memberName={customer?.full_name ?? t.publicPages.account.member}

@@ -9,6 +9,7 @@ import {
   dollarsToCents,
   idList,
   intField,
+  isUuid,
   optionalId,
   optionalInt,
   optionalText,
@@ -21,6 +22,7 @@ import { classColorField } from "@/lib/class-colors";
 import { rpc } from "@/lib/rpc";
 import { removeImage, saveImage } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { friendlyDbMessage } from "@/lib/errors";
 import { getCurrentAccount, getCurrentRole, verifyAdminPassword, type AppRole } from "@/lib/auth";
 
 function redirectError(error: unknown) {
@@ -33,14 +35,7 @@ function redirectError(error: unknown) {
 }
 
 function messageOf(error: unknown) {
-  let message = "Something went wrong";
-  if (error instanceof Error) message = error.message;
-  else if (error && typeof error === "object" && "message" in error) {
-    const value = (error as { message?: unknown }).message;
-    if (typeof value === "string") message = value;
-  }
-  if (message.includes("customers_email_uidx")) return "A customer with that email already exists";
-  return message.replace(/^(ERROR:\s*)+/i, "").replace(/^P\d+:\s*/, "").slice(0, 280);
+  return friendlyDbMessage(error);
 }
 
 function safeReturnPath(formData: FormData, fallback: string) {
@@ -614,7 +609,7 @@ export async function adjustCustomerCredits(formData: FormData) {
 export async function enrollCustomer(formData: FormData) {
   const sessionId = String(formData.get("session_id") ?? "");
   const customerId = String(formData.get("customer_id") ?? "");
-  const fallback = /^[0-9a-f-]{36}$/i.test(sessionId) ? `/studio/courses/schedule/${sessionId}` : `/studio/directory/${customerId}`;
+  const fallback = isUuid(sessionId) ? `/studio/courses/schedule/${sessionId}` : `/studio/directory/${customerId}`;
   const path = safeReturnPath(formData, fallback);
   await run(path, async () => {
     const id = requiredId(formData, "customer_id", "Customer");
@@ -638,7 +633,7 @@ export async function enrollCustomer(formData: FormData) {
 export async function loadCustomerAdminEvents(customerId: string) {
   const role = await getCurrentRole();
   if (role !== "admin") return [];
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(customerId)) return [];
+  if (!isUuid(customerId)) return [];
   return customerAdminEvents(customerId);
 }
 
